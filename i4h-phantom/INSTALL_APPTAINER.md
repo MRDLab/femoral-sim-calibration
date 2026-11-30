@@ -21,6 +21,8 @@ environments on the host, installed exactly as in the main README.
 | network | while installing only: PyPI, `pypi.nvidia.com`, GitHub, `developer.download.nvidia.com`, Docker Hub |
 | software | git, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) |
 
+Licences: none needs a key or an application; see [`README.md`, Licences](README.md#licences-and-network-access).
+
 **Tested 2026-11-30** on Ubuntu 24.04, RTX 5090, Apptainer 1.5.5, unprivileged with `--fakeroot`.
 A cold install passed steps 2–4. The worker in step 5 started, served the paper's scene and stopped cleanly.
 ⚠️ The press itself (Isaac Sim) was not launched in that test, so step 5 is untested end to end under Apptainer.
@@ -110,6 +112,7 @@ Every run script starts and stops the worker through `env.sh`, which picks the r
 | `Use cmake.version instead of cmake.minimum-version with scikit-build-core >= 0.8` | building NVIDIA's full robotic-ultrasound image: pip fetches scikit-build-core ≥ 1.0.0 (2026-07-06), which rejects raysim | use `docker/raysim_standalone.def`; it pins 0.12.2 |
 | `Unknown CMake command "add_holohub_application"` | also NVIDIA's full image: its Holoscan sensor apps, which this project does not use | as above |
 | `isaacsim-core 5.1.0.0 requires torch==2.7.0 ...` and similar | pip's warning while building NVIDIA's full image; not itself fatal | as above |
+| NVIDIA's guide asks for an RTI licence and firewall ports 7400–7401 | that is RTI Connext DDS, used by NVIDIA's workflow only | skip it; this code never uses DDS |
 | `Do you accept the EULA? ... EOF when reading a line` | Isaac Sim's licence prompt in a non-interactive run | accept the EULA first (step 4) |
 | `raysim image ... not found (apptainer)` | `RAYSIM_SIF` is wrong, or `apptainer` is not on `PATH` | check both; set `APPTAINER_BIN` if the command is `singularity` |
 | `worker not READY after 900 s` | read `out/live_bmode/worker.log`; usually no GPU inside the container | check `apptainer exec --nv <sif> nvidia-smi` |

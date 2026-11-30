@@ -10,7 +10,7 @@ It simulates a probe pressing a femoral leg phantom and renders the ultrasound i
 It builds on NVIDIA's software and sits **beside** it. Nothing is installed inside NVIDIA's repositories.
 The only edit to NVIDIA code is a 10-file patch to raysim, applied when the container is built (step 3).
 
-**Contents:** [layout](#1-workspace-layout) · [clone](#2-clone) · [raysim container](#3-the-raysim-container) ·
+**Contents:** [licences](#licences-and-network-access) · [layout](#1-workspace-layout) · [clone](#2-clone) · [raysim container](#3-the-raysim-container) ·
 [Python environments](#4-python-environments-isaac-sim-isaac-lab) · [example video](#5-quick-start-the-example-video) ·
 [every result](#6-reproducing-every-figure-and-table) · [not included](#7-what-is-not-included) · [files](#8-files)
 
@@ -25,6 +25,31 @@ Tested on one machine. Other configurations may work but are untested.
 | RAM | 62 GB | 64 GB |
 | disk | ~60 GB free: raysim image 16.7 GB, `envs/isaaclab` 30 GB, the rest ~3 GB | |
 | software | Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) (or [Apptainer](INSTALL_APPTAINER.md)), git, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) | |
+
+## Licences and network access
+
+**No licence key, registration or licence server is needed.** Only Isaac Sim asks you to accept a licence.
+Licences below are as each package declares them (checked 2026-11-30).
+
+| software | licence | what you do |
+|---|---|---|
+| Isaac Sim 6.0.1 (`isaacsim`, from `pypi.nvidia.com`) | NVIDIA proprietary: the [NVIDIA Omniverse License Agreement](https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html) | accept it on first launch (step 4). Our install needed no key or account |
+| CUDA base image `nvidia/cuda:12.8.1-devel-ubuntu24.04` | NVIDIA Deep Learning Container License, printed when the image starts | read it; nothing to apply for |
+| Isaac Lab | BSD-3-Clause | nothing |
+| raysim (`i4h-sensor-simulation`) and our patch | Apache-2.0 | nothing |
+| Newton, Warp, MuJoCo | Apache-2.0 | nothing |
+| torch, numpy, scipy, shapely, scikit-image | BSD | nothing |
+| cupy, trimesh | MIT | nothing |
+| usd-core | Tomorrow Open Source Technology License 1.0 | nothing |
+| gmsh | GPL-2.0-or-later | nothing to use it; GPL terms apply if you redistribute it |
+
+**RTI Connext DDS is not needed.** NVIDIA's robotic-ultrasound workflow (`i4h-workflows`) uses it for messaging.
+NVIDIA's README therefore asks for an RTI licence file and open UDP ports 7400–7401 to multicast `239.255.0.1`.
+This code never uses DDS: no file imports `rti`. Skip the RTI registration and leave your firewall unchanged.
+
+**Network.** Downloads happen while installing only: PyPI, `pypi.nvidia.com`, GitHub, Docker Hub, `developer.download.nvidia.com`.
+At run time the press talks to the ultrasound worker on TCP port 5557, bound to `127.0.0.1`. Both run on one machine.
+⚠️ We have not audited what Isaac Sim itself contacts at startup.
 
 ## 1. Workspace layout
 
