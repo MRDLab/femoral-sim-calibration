@@ -7,7 +7,7 @@
 # (2 substeps x 35 iterations, CUDA graph on), +-45 deg probe sweep round the limb, then the seven-depth press to 25.4 mm,
 # with the Isaac Sim view and the live ray-traced B-mode every frame. Flags as run_scripts/paper_v5_pictures_20261021.sh.
 #
-# Steps: check the V5 leg mesh -> build the B-mode rest render set if missing -> start the raysim worker (docker)
+# Steps: check the V5 leg mesh -> build the B-mode rest render set if missing -> start the raysim worker (docker or apptainer)
 # -> run the press (Isaac Lab) -> stop the worker -> encode.
 # ⚠️ Frame rate depends on the GPU and on anything else using it. The paper's 56.4 ms/frame was an RTX 5090, idle.
 set -euo pipefail
@@ -19,22 +19,22 @@ REST=$I4H_PHANTOM/out/live_render_rest_v5/travel_0.0mm
 say(){ echo "[$(date +%F' '%H:%M:%S)] $*"; }
 
 [ "$(sha256sum $M.npz | cut -c1-12)" = d14afb0ae307 ] || { say "!!! $M.npz is not the paper's V5 leg mesh (d14afb0ae307)"; exit 1; }
-docker image inspect "$RAYSIM_IMAGE" > /dev/null 2>&1 || { say "!!! docker image $RAYSIM_IMAGE not found: README.md, section 3"; exit 1; }
+raysim_image_check || { say "!!! raysim image $(raysim_image_name) not found ($RAYSIM_RUNTIME): README.md, section 3, or INSTALL_APPTAINER.md"; exit 1; }
 command -v ffmpeg > /dev/null || { say "!!! ffmpeg not found (sudo apt install ffmpeg)"; exit 1; }
 
 say "1/4 B-mode rest render set"
 bash run_scripts/build_inputs.sh render_rest
 
-say "2/4 raysim worker ($RAYSIM_IMAGE)"
+say "2/4 raysim worker ($RAYSIM_RUNTIME: $(raysim_image_name))"
 mkdir -p out/live_bmode
-docker rm -f bmode_worker > /dev/null 2>&1 || true
+raysim_worker_stop || true
 REST=$REST RIGID=Femur bash run_scripts/live_bmode_worker.sh > out/live_bmode/worker_$TAG.log 2>&1 &
 W=0
-until docker logs bmode_worker 2>&1 | grep -q READY; do
+until raysim_worker_log | grep -q READY; do
   sleep 2; W=$((W+2))
-  [ $W -gt 900 ] && { say "!!! worker not READY after 900 s: see out/live_bmode/worker_$TAG.log"; docker rm -f bmode_worker > /dev/null 2>&1; exit 1; }
+  [ $W -gt 900 ] && { say "!!! worker not READY after 900 s: see out/live_bmode/worker_$TAG.log"; raysim_worker_stop; exit 1; }
 done
-say "    $(docker logs bmode_worker 2>&1 | grep READY | sed 's/^\[worker\] //')"
+say "    $(raysim_worker_log | grep READY | sed 's/^\[worker\] //')"
 say "    (the paper's render set reads: scene sha f4dcd823e93b)"
 
 say "3/4 live press (Isaac Lab + Newton VBD); log: out/live_bmode/$TAG.log"
@@ -44,7 +44,7 @@ $PY_ISAACLAB -u isaaclab/live_press_bmode.py --headless \
   --viewer --save-every 1 --no-leg-visual --out out/live_bmode/$TAG.json > out/live_bmode/$TAG.log 2>&1
 RC=$?
 set -e
-docker rm -f bmode_worker > /dev/null 2>&1 || true
+raysim_worker_stop || true
 [ $RC -eq 0 ] || { say "!!! press failed (rc=$RC): tail out/live_bmode/$TAG.log"; exit $RC; }
 say "    $(grep -E 'frames:' out/live_bmode/$TAG.log | tail -1)"
 

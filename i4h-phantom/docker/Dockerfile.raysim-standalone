@@ -1,0 +1,54 @@
+# The B-mode worker's container, standalone: raysim alone, patched, every build tool pinned.
+#
+#   docker build -f docker/Dockerfile.raysim-standalone -t i4h_raysim:femoral docker/
+#
+# Apptainer users: docker/raysim_standalone.def is this file, step for step.
+#
+# Why it exists (2026-11-30). NVIDIA's robotic_ultrasound image (Dockerfile.raysim's BASE) no longer builds:
+#   - it installs raysim with pip build isolation, which fetches the newest scikit-build-core;
+#   - scikit-build-core 1.0.0 (2026-07-06) rejects raysim's `cmake.minimum-version` key, so the build stops with
+#     "Use cmake.version instead of cmake.minimum-version with scikit-build-core >= 0.8".
+# Our stock image was built 2026-07-02, before that release. The worker needs only raysim, numpy and cupy,
+# so this image skips Isaac Sim 5.1, Holoscan, pi0, GR00T and lerobot, and their unpinned dependencies.
+#
+# Matches the paper's image (i4h_raysim:femoral on i4h_build-robotic_ultrasound, built 2026-07-02) in:
+#   CUDA 12.8.1 devel, Ubuntu 24.04 · Python 3.11 · raysim de8fe6f (v0.4.0) + raysim_femoral.patch ·
+#   CMAKE_CUDA_ARCHITECTURES=80, Release · numpy 1.26.4 · cupy-cuda12x 13.6.0
+# Differs in: Python 3.11 patch level (python-build-standalone, not conda) · no other packages.
+#
+# Needs network at build time only: pip, GitHub (raysim and its CMake FetchContent dependencies:
+# spdlog, stb, assimp, optix-toolkit, optix-dev, pybind11) and developer.download.nvidia.com (mathdx).
+# At run time the worker uses no network beyond one local TCP port (5557, the Isaac Lab press connects to it).
+FROM nvidia/cuda:12.8.1-devel-ubuntu24.04
+
+ENV NVIDIA_VISIBLE_DEVICES=all \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics \
+    DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-c"]
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates build-essential cmake \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=ghcr.io/astral-sh/uv:0.12.0 /uv /usr/local/bin/uv
+ENV UV_PYTHON_INSTALL_DIR=/opt/python VIRTUAL_ENV=/opt/raysim PATH=/opt/raysim/bin:$PATH
+RUN uv venv --python 3.11 --seed /opt/raysim \
+ && uv pip install --python /opt/raysim/bin/python \
+      numpy==1.26.4 cupy-cuda12x==13.6.0 fastrlock==0.8.3 \
+      scikit-build-core==0.12.2 pybind11==3.0.3 ninja==1.13.0 setuptools==75.8.0
+
+COPY raysim_femoral.patch /tmp/raysim_femoral.patch
+RUN set -euo pipefail \
+ && git clone https://github.com/isaac-for-healthcare/i4h-sensor-simulation.git /opt/i4h-sensor-simulation \
+ && cd /opt/i4h-sensor-simulation \
+ && git checkout de8fe6f \
+ && [ "$(git rev-parse --short=7 HEAD)" = "de8fe6f" ] \
+ && git apply --check /tmp/raysim_femoral.patch \
+ && git apply /tmp/raysim_femoral.patch \
+ && cd ultrasound-raytracing \
+ && CXXFLAGS="-Wno-error=array-bounds" CMAKE_ARGS="-DCMAKE_CUDA_ARCHITECTURES=80" \
+    pip install --no-build-isolation --no-deps -e . \
+ && python -c "import raysim.cuda as rs; assert hasattr(rs.Mesh, 'set_vertices_device'); print('raysim patched: in-place mesh updates present')"
+
+# The air material needs the GPU to check, which docker build does not have. After building:
+#   docker run --rm --gpus all i4h_raysim:femoral python -c 'import raysim.cuda as rs; print(rs.Materials().get_index("air"))'   # prints 6

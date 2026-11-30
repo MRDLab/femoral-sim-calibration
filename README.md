@@ -33,18 +33,19 @@ Every clip is in [`clips/`](clips/). Each subfolder's README says what is on scr
 
 ## Running the simulation
 
-The code runs beside NVIDIA's [Isaac for Healthcare workflows](https://github.com/isaac-for-healthcare/i4h-workflows),
-[Isaac Sim](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html) and
-[Isaac Lab](https://github.com/isaac-sim/IsaacLab). You clone those, clone this repository next to them, and build one
-patched ultrasound container. Isaac Sim and Isaac Lab need no edits.
+The code runs beside NVIDIA's [Isaac Sim](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html),
+[Isaac Lab](https://github.com/isaac-sim/IsaacLab) and the ultrasound ray tracer from
+[Isaac for Healthcare](https://github.com/isaac-for-healthcare/i4h-sensor-simulation). You clone Isaac Lab and this
+repository side by side, then build one patched ultrasound container. Isaac Sim and Isaac Lab need no edits.
 
-**[`i4h-phantom/README.md`](i4h-phantom/README.md) has every step**, from cloning NVIDIA's repositories to the
-example video, then every figure and table. In short:
+**[`i4h-phantom/README.md`](i4h-phantom/README.md) has every step**, from cloning to the example video, then every
+figure and table. **Without Docker** (HPC clusters): [`i4h-phantom/INSTALL_APPTAINER.md`](i4h-phantom/INSTALL_APPTAINER.md).
+In short:
 
 ```bash
 mkdir -p ~/femoral-ws && cd ~/femoral-ws
 git clone https://github.com/MRDLab/femoral-sim-calibration.git
-# ...clone and build NVIDIA's software as i4h-phantom/README.md steps 2-4 describe, then:
+# ...clone Isaac Lab, build the container and the Python environments (i4h-phantom/README.md steps 2-4), then:
 cd femoral-sim-calibration/i4h-phantom
 bash run_scripts/example_video.sh        # one live run of the paper's chosen setting, encoded to mp4
 ```

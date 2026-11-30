@@ -19,8 +19,43 @@ export PY_ISAACLAB="${PY_ISAACLAB:-$WORKSPACE/envs/isaaclab/bin/python}"
 export PY_PHYSICS="${PY_PHYSICS:-$WORKSPACE/envs/physics/bin/python}"
 export PY_ANATOMY="${PY_ANATOMY:-$WORKSPACE/envs/anatomy/bin/python}"
 
-# the raysim container built by docker/Dockerfile.raysim (README.md, section 3)
+# the raysim container (README.md, section 3; INSTALL_APPTAINER.md without docker)
+#   RAYSIM_RUNTIME=docker     the docker image RAYSIM_IMAGE (default)
+#   RAYSIM_RUNTIME=apptainer  the Apptainer image RAYSIM_SIF, run with APPTAINER_BIN
+export RAYSIM_RUNTIME="${RAYSIM_RUNTIME:-docker}"
 export RAYSIM_IMAGE="${RAYSIM_IMAGE:-i4h_raysim:femoral}"
+export RAYSIM_SIF="${RAYSIM_SIF:-$WORKSPACE/envs/raysim_femoral.sif}"
+export APPTAINER_BIN="${APPTAINER_BIN:-apptainer}"
+
+# Worker control, the same for both runtimes. Run scripts call these, never docker directly.
+_RAYSIM_PIDFILE="$I4H_PHANTOM/out/live_bmode/bmode_worker.pid"
+raysim_image_check() {      # is the container image present?
+  case "$RAYSIM_RUNTIME" in
+    docker)    docker image inspect "$RAYSIM_IMAGE" > /dev/null 2>&1 ;;
+    apptainer) [ -f "$RAYSIM_SIF" ] && command -v "$APPTAINER_BIN" > /dev/null ;;
+    *) echo "!!! env.sh: RAYSIM_RUNTIME=$RAYSIM_RUNTIME is neither docker nor apptainer" >&2; return 1 ;;
+  esac
+}
+raysim_image_name() { if [ "$RAYSIM_RUNTIME" = apptainer ]; then echo "$RAYSIM_SIF"; else echo "$RAYSIM_IMAGE"; fi; }
+raysim_worker_log() {       # everything the worker has printed so far
+  if [ "$RAYSIM_RUNTIME" = apptainer ]; then cat "$I4H_PHANTOM/out/live_bmode/worker.log" 2> /dev/null
+  else docker logs bmode_worker 2>&1; fi
+  return 0
+}
+raysim_worker_stop() {      # stop the worker if it runs; clear its log so a stale READY is never read
+  if [ "$RAYSIM_RUNTIME" = apptainer ]; then
+    if [ -f "$_RAYSIM_PIDFILE" ]; then
+      local p; p=$(cat "$_RAYSIM_PIDFILE")
+      if kill "$p" 2> /dev/null; then
+        for _i in $(seq 30); do kill -0 "$p" 2> /dev/null || break; sleep 1; done
+        kill -9 "$p" 2> /dev/null || true      # already gone: not an error under set -e
+      fi
+      rm -f "$_RAYSIM_PIDFILE"
+    fi
+    rm -f "$I4H_PHANTOM/out/live_bmode/worker.log"
+  else docker rm -f bmode_worker > /dev/null 2>&1 || true; fi
+  return 0
+}
 
 # the benchtop phantom record (measurements and B-mode frames); not distributed with this repository
 export BENCHTOP_DIR="${BENCHTOP_DIR:-}"

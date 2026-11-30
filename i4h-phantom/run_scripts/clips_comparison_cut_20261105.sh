@@ -24,16 +24,16 @@ FAILED=0
 live() {  # TAG SUBSTEPS ITERATIONS extra-args...
   local TAG=$1 S=$2 I=$3; shift 3
   if [ -f out/live_bmode/$TAG.json ]; then say "SKIP $TAG (json exists)"; return; fi
-  docker rm -f bmode_worker > /dev/null 2>&1
+  raysim_worker_stop
   REST=$REST RIGID=Femur bash run_scripts/live_bmode_worker.sh > out/live_bmode/worker_$TAG.log 2>&1 &
-  local W=0; until docker logs bmode_worker 2>&1 | grep -q READY; do sleep 2; W=$((W+2))
-    [ $W -gt 900 ] && { say "!!! $TAG: worker not READY after 900 s -- skipped"; docker rm -f bmode_worker > /dev/null 2>&1; FAILED=$((FAILED+1)); return; }; done
+  local W=0; until raysim_worker_log | grep -q READY; do sleep 2; W=$((W+2))
+    [ $W -gt 900 ] && { say "!!! $TAG: worker not READY after 900 s -- skipped"; raysim_worker_stop; FAILED=$((FAILED+1)); return; }; done
   say "START $TAG substeps=$S iterations=$I (worker ready after $W s)"
   $PY_ISAACLAB -u isaaclab/live_press_bmode.py --headless \
     --npz $M.npz --usd $M.usda --substeps $S --iterations $I --cuda-graph --worker-port 5557 --pipeline --sweep-deg 45 \
     --viewer --save-every 1 --no-leg-visual "$@" --out out/live_bmode/$TAG.json > out/live_bmode/$TAG.log 2>&1
   local RC=$?
-  docker rm -f bmode_worker > /dev/null 2>&1
+  raysim_worker_stop
   if [ $RC -eq 0 ] && ! $PY_ANATOMY -c "import json,sys,numpy as np; t='out/live_bmode/$TAG'; \
        n=sum(k.startswith('f') for k in np.load(t+'.frames.npz').files); m=len(json.load(open(t+'.json'))['timeline']); \
        print(f'saved {n} of {m} frames'); sys.exit(0 if n == m else 1)" >> $L 2>&1; then RC=3; say "!!! $TAG: not every frame saved"; fi

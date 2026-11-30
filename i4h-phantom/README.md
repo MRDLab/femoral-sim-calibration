@@ -8,9 +8,9 @@ It simulates a probe pressing a femoral leg phantom and renders the ultrasound i
 - **Scene view:** Isaac Sim renders the probe and the cut-open leg.
 
 It builds on NVIDIA's software and sits **beside** it. Nothing is installed inside NVIDIA's repositories.
-The only edit to NVIDIA code is a 10-file patch to raysim, applied by a Dockerfile (step 2).
+The only edit to NVIDIA code is a 10-file patch to raysim, applied when the container is built (step 3).
 
-**Contents:** [layout](#1-workspace-layout) · [clone](#2-clone) · [raysim container](#3-the-raysim-container-i4h-workflows) ·
+**Contents:** [layout](#1-workspace-layout) · [clone](#2-clone) · [raysim container](#3-the-raysim-container) ·
 [Python environments](#4-python-environments-isaac-sim-isaac-lab) · [example video](#5-quick-start-the-example-video) ·
 [every result](#6-reproducing-every-figure-and-table) · [not included](#7-what-is-not-included) · [files](#8-files)
 
@@ -23,8 +23,8 @@ Tested on one machine. Other configurations may work but are untested.
 | OS | Ubuntu 24.04, x86_64 | Ubuntu 22.04 or 24.04 |
 | GPU | RTX 5090, 32 GB, driver 595.58.03 | RTX GPU, compute capability ≥ 8.6 |
 | RAM | 62 GB | 64 GB |
-| disk | ~110 GB free | ~100 GB (the raysim image alone is 73 GB) |
-| software | Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), git, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) | |
+| disk | ~60 GB free: raysim image 16.7 GB, `envs/isaaclab` 30 GB, the rest ~3 GB | |
+| software | Docker with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) (or [Apptainer](INSTALL_APPTAINER.md)), git, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) | |
 
 ## 1. Workspace layout
 
@@ -32,7 +32,7 @@ Every path in this repository is relative to one workspace directory. `env.sh` a
 
 ```
 <workspace>/
-├── i4h-workflows/            NVIDIA Isaac for Healthcare workflows, commit 0a2affb (builds the raysim image)
+├── i4h-workflows/            optional: NVIDIA Isaac for Healthcare workflows, commit 0a2affb (the paper's image, 3b)
 ├── IsaacLab/                 NVIDIA Isaac Lab, release/3.0.0-beta2, commit ffff603 (unmodified)
 ├── envs/
 │   ├── isaaclab/             Python 3.12: Isaac Sim 6.0.1 + Isaac Lab      (the press and the scene view)
@@ -51,37 +51,26 @@ mkdir -p ~/femoral-ws && cd ~/femoral-ws
 
 git clone https://github.com/MRDLab/femoral-sim-calibration.git
 
-git clone https://github.com/isaac-for-healthcare/i4h-workflows.git
-git -C i4h-workflows checkout 0a2affbfdb821b3e3e82a59fdb0d705fe824ead6
-
 git clone https://github.com/isaac-sim/IsaacLab.git
 git -C IsaacLab checkout ffff603eafc6b74264a5261cc0183d6a65390d78     # branch release/3.0.0-beta2
 ```
 
-## 3. The raysim container (i4h-workflows)
+## 3. The raysim container
 
-The ultrasound image comes from raysim, part of NVIDIA's robotic-ultrasound workflow. It runs in that workflow's container.
+The ultrasound image comes from raysim (`i4h-sensor-simulation`, NVIDIA, Apache-2.0) with one patch of ours.
+It runs in a container. **No Docker?** Use Apptainer instead: [`INSTALL_APPTAINER.md`](INSTALL_APPTAINER.md).
 
-**3a. Build NVIDIA's container, unchanged.** Follow NVIDIA's guide:
-[robotic_ultrasound README at 0a2affb](https://github.com/isaac-for-healthcare/i4h-workflows/blob/0a2affbfdb821b3e3e82a59fdb0d705fe824ead6/workflows/robotic_ultrasound/README.md)
-(system requirements and prerequisites).
-
-```bash
-cd ~/femoral-ws/i4h-workflows
-./i4h build-container robotic_ultrasound          # -> image i4h_build-robotic_ultrasound:main (~73 GB, about an hour)
-```
-
-**3b. Apply our edit.** One Dockerfile applies `docker/raysim_femoral.patch` to raysim inside that image and recompiles it.
+**3a. Build the image.** One Dockerfile clones raysim, applies `docker/raysim_femoral.patch` and compiles it.
+Every build tool is pinned. Building takes a few minutes and the image is 16.7 GB.
 
 ```bash
 cd ~/femoral-ws/femoral-sim-calibration/i4h-phantom
-docker build -f docker/Dockerfile.raysim --build-arg BASE=i4h_build-robotic_ultrasound:main \
-  -t i4h_raysim:femoral docker/
-docker run --rm --gpus all --entrypoint bash i4h_raysim:femoral -lc \
-  "python -c 'import raysim.cuda as rs; print(rs.Materials().get_index(\"air\"))'"      # must print 6
+docker build -f docker/Dockerfile.raysim-standalone -t i4h_raysim:femoral docker/
+docker run --rm --gpus all i4h_raysim:femoral \
+  python -c 'import raysim.cuda as rs; print(rs.Materials().get_index("air"))'      # must print 6
 ```
 
-The patch is against raysim at commit `de8fe6f` (`i4h-sensor-simulation`, Apache-2.0). The Dockerfile refuses any other commit.
+The patch is against raysim at commit `de8fe6f` (tag `v0.4.0`). The build refuses any other commit.
 
 | file in `ultrasound-raytracing/` | what the patch adds |
 |---|---|
@@ -90,8 +79,23 @@ The patch is against raysim at commit `de8fe6f` (`i4h-sensor-simulation`, Apache
 | `csrc/core/hitable.cpp`, `csrc/core/world.cpp`, `csrc/cuda/optix_trace.cu`, their headers | update a mesh's vertices in place on the GPU and rebuild the ray-tracing structure (3 ms) |
 | `csrc/python/raysim_bindings.cpp` | Python access: `Mesh.set_vertices(_device)`, `set_normals(_device)`, `get_vertices()`, `rebuild_geometry()` |
 
-⚠️ The stock image also ships Isaac Sim 5.1. On our driver it crashes when rendering (IsaacSim issue #677).
-That does not matter here: only raysim is used from this image. The scene view uses Isaac Sim 6.0.1 (step 4).
+**3b. The paper's image, for the record.** The paper's runs used raysim inside NVIDIA's robotic-ultrasound image.
+That image was built on 2026-07-02 with `./i4h build-container robotic_ultrasound` (i4h-workflows `0a2affb`).
+`docker/Dockerfile.raysim` then applied the same patch on top of it.
+
+⚠️ **That route no longer builds (checked 2026-11-30).** NVIDIA's setup installs raysim with pip build isolation.
+Pip then fetches the newest scikit-build-core. Version 1.0.0 (2026-07-06) rejects raysim's `pyproject.toml`:
+`Use cmake.version instead of cmake.minimum-version with scikit-build-core >= 0.8`. The standalone image pins 0.12.2.
+
+| | paper's image (3b) | standalone image (3a) |
+|---|---|---|
+| base | `nvidia/cuda:12.8.1-devel-ubuntu24.04` | same |
+| raysim | `de8fe6f` + patch, `CMAKE_CUDA_ARCHITECTURES=80`, Release | same |
+| Python, numpy, cupy | 3.11.11 (conda), 1.26.4, cupy-cuda12x 13.6.0 | 3.11.15 (uv), 1.26.4, 13.6.0 |
+| also installed | Isaac Sim 5.1, Holoscan, pi0, GR00T, lerobot, unpinned | nothing else |
+| size | 73.4 GB | 16.7 GB |
+
+The B-mode worker imports only `numpy`, `cupy` and `raysim`. On the paper's image the extra packages were unused.
 
 ## 4. Python environments (Isaac Sim, Isaac Lab)
 
@@ -112,6 +116,8 @@ deactivate
 Then check the result against `requirements/isaaclab-frozen.txt`. These versions matter most:
 isaacsim 6.0.1.0 · isaaclab 6.1.14 · isaaclab_contrib 0.4.4 (deformable bodies) · newton 1.2.1 · warp-lang 1.13.0.
 Complete NVIDIA's first-run steps for Isaac Sim, as its install guide describes, before running anything here.
+Isaac Sim asks you to accept its EULA on first launch. The run scripts are non-interactive and cannot answer.
+Accept it yourself first: run Isaac Sim once interactively, or `export OMNI_KIT_ACCEPT_EULA=YES` if you accept its terms.
 
 **4b. The two host environments.** Exact versions, from the environments that produced the paper:
 
@@ -130,6 +136,8 @@ $PY_ISAACLAB isaaclab/verify_newton_stack.py    # writes out/verify_report.json
 
 ⚠️ Our `envs/isaaclab` was built in August 2026 and not rebuilt from these commands since.
 `requirements/isaaclab-frozen.txt` is its exact package list; a rebuild that differs from it is not the tested stack.
+A cold rebuild on 2026-11-30 matched every version above, and torch 2.10.0+cu128.
+77 of its 303 packages differed, all unpinned utilities (click, onnx, pytest, numpy 2.3.1 for 2.4.4).
 
 ## 5. Quick start: the example video
 
@@ -230,7 +238,7 @@ Every new option defaults to the earlier behaviour. Each run log records the dig
 
 | path | what it is |
 |---|---|
-| `env.sh` | paths and interpreters; every run script sources it |
+| `env.sh` | paths, interpreters and the container runtime (`RAYSIM_RUNTIME=docker` or `apptainer`); every run script sources it |
 | `materials.py` | the one property table: every tissue's Young's modulus, Poisson ratio and density, with its source |
 | `femoral_fem.py`, `closure_ops.py`, `probe_geometry.py`, `v3_section.py`, `snh_force.py`, `repo_paths.py` | shared libraries: the slab mesher, lumen-closure measures, the one probe and gel geometry, the cross-section reader |
 | `anatomy_meshing/` | anatomy in, simulator meshes out: leg and slab meshes, sensitivity and cast meshes, the B-mode render set, the gel band |
@@ -239,7 +247,7 @@ Every new option defaults to the earlier behaviour. Each run log records the dig
 | `analysis/` | video encoding (`make_live_video_plain.py`, `make_comparison_video.py`, `make_submission_video.py`), cast lumen measurement, cut-face texture |
 | `paper/` | every figure and table of the paper and supplement, from the run outputs (`paper_meshes.py` names every input and digest) |
 | `run_scripts/` | the exact launchers behind the paper's runs, plus `example_video.sh` and `build_inputs.sh` |
-| `docker/` | `Dockerfile.raysim` and `raysim_femoral.patch` (step 3) |
+| `docker/` | `raysim_femoral.patch`; `Dockerfile.raysim-standalone` and `raysim_standalone.def` (step 3a, Apptainer); `Dockerfile.raysim` (the paper's route, 3b) |
 | `requirements/` | the package lists of the three environments |
 | `out/femoral_v5/` | the V5 anatomy: 11 bodies as OBJ (LPS, mm), cross-sections at s = 6 and 20 mm |
 | `out/mesh_leg_v5/` | the V5 leg mesh: 23,688 nodes, 129,783 tetrahedra, sha256 `d14afb0ae307`, as `.npz` and `.usda` |
