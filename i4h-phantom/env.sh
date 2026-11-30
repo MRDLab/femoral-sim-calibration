@@ -15,9 +15,14 @@ export I4H_PHANTOM="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export REPO_ROOT="$(cd "$I4H_PHANTOM/.." && pwd)"
 export WORKSPACE="${WORKSPACE:-$(cd "$REPO_ROOT/.." && pwd)}"
 
-export PY_ISAACLAB="${PY_ISAACLAB:-$WORKSPACE/envs/isaaclab/bin/python}"
-export PY_PHYSICS="${PY_PHYSICS:-$WORKSPACE/envs/physics/bin/python}"
-export PY_ANATOMY="${PY_ANATOMY:-$WORKSPACE/envs/anatomy/bin/python}"
+# Each environment's python, or its python-in-container wrapper when one exists. The wrapper is written only on hosts
+# whose glibc is too old for that environment's wheels (docker/make_container_python.sh, INSTALL_APPTAINER.md step 4).
+_py() { if [ -x "$WORKSPACE/envs/$1/bin/python-in-container" ]; then echo "$WORKSPACE/envs/$1/bin/python-in-container"
+        else echo "$WORKSPACE/envs/$1/bin/python"; fi; }
+export PY_ISAACLAB="${PY_ISAACLAB:-$(_py isaaclab)}"
+export PY_PHYSICS="${PY_PHYSICS:-$(_py physics)}"
+export PY_ANATOMY="${PY_ANATOMY:-$(_py anatomy)}"
+unset -f _py
 
 # the raysim container (INSTALL_DOCKER.md or INSTALL_APPTAINER.md, step 3)
 #   RAYSIM_RUNTIME=docker     the docker image RAYSIM_IMAGE (default)

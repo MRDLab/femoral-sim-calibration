@@ -111,7 +111,7 @@ Every new option defaults to the earlier behaviour. Each run log records the dig
 | `analysis/` | video encoding (`make_live_video_plain.py`, `make_comparison_video.py`, `make_submission_video.py`), cast lumen measurement, cut-face texture |
 | `paper/` | every figure and table of the paper and supplement, from the run outputs (`paper_meshes.py` names every input and digest) |
 | `run_scripts/` | the exact launchers behind the paper's runs, plus `example_video.sh` and `build_inputs.sh` |
-| `docker/` | `raysim_femoral.patch`; `Dockerfile.raysim-standalone` and `raysim_standalone.def` (INSTALL_DOCKER.md step 3a; INSTALL_APPTAINER.md step 3); `Dockerfile.raysim` (the paper's route, INSTALL_DOCKER.md 3b) |
+| `docker/` | `raysim_femoral.patch`; `Dockerfile.raysim-standalone` and `raysim_standalone.def` (INSTALL_DOCKER.md step 3a; INSTALL_APPTAINER.md step 3); `Dockerfile.raysim` (the paper's route, INSTALL_DOCKER.md 3b); `ubuntu2404_python.def` and `make_container_python.sh` (hosts with glibc < 2.35, INSTALL_APPTAINER.md 4c) |
 | `requirements/` | the package lists of the three environments |
 | `out/femoral_v5/` | the V5 anatomy: 11 bodies as OBJ (LPS, mm), cross-sections at s = 6 and 20 mm |
 | `out/mesh_leg_v5/` | the V5 leg mesh: 23,688 nodes, 129,783 tetrahedra, sha256 `d14afb0ae307`, as `.npz` and `.usda` |

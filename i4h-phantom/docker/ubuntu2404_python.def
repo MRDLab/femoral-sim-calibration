@@ -1,0 +1,41 @@
+# An Ubuntu 24.04 userland for running a Python environment on a host whose glibc is too old.
+#
+# Isaac Sim 6.0.1 ships only as Python 3.12 wheels tagged manylinux_2_35: pip needs glibc >= 2.35 on the host.
+# Rocky/RHEL 8 (glibc 2.28) and 9 (2.34) fail with "No matching distribution found for isaacsim==6.0.1.0".
+# This image supplies glibc 2.39 and the system libraries. No Python packages are inside it: the environment stays
+# on the host disk (envs/isaaclab), is installed THROUGH this image, and always runs through it
+# (docker/make_container_python.sh). INSTALL_APPTAINER.md, step 4.
+#
+#   apptainer build --fakeroot ../../envs/ubuntu2404.sif docker/ubuntu2404_python.def
+Bootstrap: docker
+From: ubuntu:24.04
+
+%post -c /bin/bash
+    set -euo pipefail
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    # build tools and Python 3.12 for the venv; X11/GL/Vulkan/EGL client libraries for Isaac Sim's renderer
+    apt-get install -y --no-install-recommends \
+        ca-certificates curl git build-essential cmake python3.12 python3.12-venv python3.12-dev \
+        libvulkan1 vulkan-tools libegl1 libgl1 libglu1-mesa libglib2.0-0t64 libgomp1 \
+        libx11-6 libxext6 libxrender1 libxt6 libsm6 libice6 libxrandr2 libxinerama1 libxcursor1 libxi6 libxkbcommon0 \
+        libxcb1 libxau6 libxdmcp6 libdbus-1-3 libfontconfig1 libfreetype6 libnss3 libasound2t64
+    # libraries Isaac Sim's USD, RTX, ROS 2 and UCX plugins link to, which a desktop Ubuntu usually has
+    # (found by comparing unresolved `ldd` entries inside this image with a host where Isaac Sim runs)
+    apt-get install -y --no-install-recommends \
+        libtbb12 libtbbmalloc2 libhwloc15 libimath-3-1-29t64 libspdlog1.12 libconsole-bridge1.0 libyaml-dev libucx0 \
+        libcurand10 libcusparse12
+    rm -rf /var/lib/apt/lists/*
+    curl -LsSf https://astral.sh/uv/0.12.0/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
+    # `apptainer exec --nv` binds the NVIDIA driver libraries; these files tell the Vulkan and EGL loaders to use them
+    mkdir -p /etc/vulkan/icd.d /usr/share/glvnd/egl_vendor.d
+    echo '{"file_format_version": "1.0.0", "ICD": {"library_path": "libGLX_nvidia.so.0", "api_version": "1.3"}}' \
+        > /etc/vulkan/icd.d/nvidia_icd.json
+    echo '{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}' \
+        > /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+
+%test
+    ldd --version | head -1
+
+%labels
+    Description Ubuntu 24.04 userland (glibc 2.39) for envs/isaaclab on older hosts

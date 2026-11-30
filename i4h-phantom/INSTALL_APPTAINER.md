@@ -17,6 +17,7 @@ environments on the host, installed exactly as in the Docker guide.
 | | needed |
 |---|---|
 | Apptainer | 1.3 or newer, able to build: `--fakeroot`, or root, or a build node |
+| host glibc | 2.35 or newer for Isaac Sim; older hosts use step 4c (`ldd --version`) |
 | GPU | NVIDIA RTX, compute capability ≥ 8.6, with a driver for CUDA 12.8 (≥ 570) |
 | disk | 44 GB in the workspace, measured; plus pip's download cache in your home directory |
 | network | while installing only: PyPI, `pypi.nvidia.com`, GitHub, `developer.download.nvidia.com`, Docker Hub |
@@ -60,6 +61,7 @@ As in the Docker guide, plus the Apptainer image under `envs/`. `NVIDIA i4h-work
 ├── IsaacLab/                 NVIDIA Isaac Lab, release/3.0.0-beta2, commit ffff603 (unmodified)
 ├── envs/
 │   ├── raysim_femoral.sif    the raysim image (step 3)
+│   ├── ubuntu2404.sif        only on hosts with glibc older than 2.35 (step 4c)
 │   ├── isaaclab/             Python 3.12: Isaac Sim 6.0.1 + Isaac Lab
 │   ├── physics/              Python 3.13: Newton 1.4.0, gmsh
 │   └── anatomy/              Python 3.13: trimesh, scipy, matplotlib
@@ -98,8 +100,44 @@ Drop `--fakeroot` when building as root. Without either, build the `.sif` on ano
 
 ## 4. Python environments
 
-Identical to [`INSTALL_DOCKER.md`, step 4](INSTALL_DOCKER.md#4-python-environments-isaac-sim-isaac-lab). No container is involved.
+**4a. Check your host's glibc.** Isaac Sim 6.0.1 is published only as Python 3.12 wheels tagged `manylinux_2_35`.
+pip installs them only on a host with glibc 2.35 or newer. Check with `ldd --version | head -1`.
+
+| environment | host glibc it needs | its strictest package |
+|---|---|---|
+| `envs/isaaclab` | ≥ 2.35 | isaacsim 6.0.1.0 |
+| `envs/physics` | ≥ 2.28 | warp-lang 1.15.0 |
+| `envs/anatomy` | ≥ 2.27 | numpy, scipy, usd-core |
+
+Ubuntu 22.04 (2.35) and 24.04 (2.39) pass. Rocky/RHEL 8 (2.28) and 9 (2.34) fail for `envs/isaaclab` only.
+There pip stops with `No matching distribution found for isaacsim==6.0.1.0`. Use 4c for that environment.
+
+**4b. glibc 2.35 or newer.** Identical to [`INSTALL_DOCKER.md`, step 4](INSTALL_DOCKER.md#4-python-environments-isaac-sim-isaac-lab).
 On our machine Isaac Sim and Isaac Lab took 17 minutes; the other two environments 15 s.
+
+**4c. glibc older than 2.35: `envs/isaaclab` through an Ubuntu 24.04 image.** The image supplies glibc 2.39 and
+system libraries only; the environment itself stays in `envs/isaaclab` on your disk. Same commands as 4b, run inside it:
+
+```bash
+cd ~/femoral-ws
+apptainer build --fakeroot envs/ubuntu2404.sif femoral-sim-calibration/i4h-phantom/docker/ubuntu2404_python.def
+apptainer exec --nv --bind $PWD envs/ubuntu2404.sif bash -c '
+  uv venv --python /usr/bin/python3.12 --seed envs/isaaclab && source envs/isaaclab/bin/activate &&
+  pip install "isaacsim[all,extscache]==6.0.1.0" --extra-index-url https://pypi.nvidia.com &&
+  cd IsaacLab && ./isaaclab.sh --install'
+bash femoral-sim-calibration/i4h-phantom/docker/make_container_python.sh envs/isaaclab envs/ubuntu2404.sif
+envs/isaaclab/bin/python-in-container -c "import torch; print(torch.cuda.is_available())"     # must print True
+```
+
+Build `envs/physics` and `envs/anatomy` on the host, as in 4b. `env.sh` then uses `python-in-container` by itself.
+The press runs inside the image and still reaches the raysim worker on 127.0.0.1:5557: Apptainer shares the host network.
+⚠️ On such a host never run `envs/isaaclab/bin/python` directly; it needs the image's glibc.
+
+**Tested 2026-11-30** on our machine: image 625 MB, install 11 min, PyTorch sees the GPU, Vulkan sees the GPU.
+Every shared library Isaac Sim's plugins link to resolves inside the image exactly as on our host (346 and 346 unresolved
+plugin-internal entries, none missing only in the image). ⚠️ Our host has glibc 2.39, so this was not run on an old-glibc host.
+⚠️ Isaac Sim itself was not launched in that test (EULA).
+
 Isaac Sim asks you to accept its EULA on first launch; the run scripts cannot answer it. Accept it before step 5.
 
 ## 5. Quick start: the example video
@@ -130,6 +168,7 @@ Every run script starts and stops the worker through `env.sh`, which picks the r
 
 | message | cause | fix |
 |---|---|---|
+| `No matching distribution found for isaacsim==6.0.1.0` | host glibc older than 2.35 (or Python not 3.12) | step 4c |
 | `Use cmake.version instead of cmake.minimum-version with scikit-build-core >= 0.8` | building NVIDIA's full robotic-ultrasound image: pip fetches scikit-build-core ≥ 1.0.0 (2026-07-06), which rejects raysim | use `docker/raysim_standalone.def`; it pins 0.12.2 |
 | `Unknown CMake command "add_holohub_application"` | also NVIDIA's full image: its Holoscan sensor apps, which this project does not use | as above |
 | `isaacsim-core 5.1.0.0 requires torch==2.7.0 ...` and similar | pip's warning while building NVIDIA's full image; not itself fatal | as above |

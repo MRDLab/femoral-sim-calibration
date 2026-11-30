@@ -15,6 +15,7 @@ Tested on one machine. Other configurations may work but are untested.
 | | tested | NVIDIA's minimum |
 |---|---|---|
 | OS | Ubuntu 24.04, x86_64 | Ubuntu 22.04 or 24.04 |
+| glibc (`ldd --version`) | 2.39 | 2.35: Isaac Sim 6.0.1 ships only `manylinux_2_35` wheels. Older: [`INSTALL_APPTAINER.md`, step 4c](INSTALL_APPTAINER.md#4-python-environments) |
 | GPU | RTX 5090, 32 GB, driver 595.58.03 | RTX GPU, compute capability ≥ 8.6 |
 | RAM | 62 GB | 64 GB |
 | disk | ~60 GB free: raysim image 16.7 GB, `envs/isaaclab` 30 GB, the rest ~3 GB | |
@@ -128,6 +129,9 @@ pip install "isaacsim[all,extscache]==6.0.1.0" --extra-index-url https://pypi.nv
 cd IsaacLab && ./isaaclab.sh --install && cd ..
 deactivate
 ```
+
+`No matching distribution found for isaacsim==6.0.1.0` means your host's glibc is older than 2.35.
+Install `envs/isaaclab` through a container instead: [`INSTALL_APPTAINER.md`, step 4c](INSTALL_APPTAINER.md#4-python-environments).
 
 Then check the result against `requirements/isaaclab-frozen.txt`. These versions matter most:
 isaacsim 6.0.1.0 · isaaclab 6.1.14 · isaaclab_contrib 0.4.4 (deformable bodies) · newton 1.2.1 · warp-lang 1.13.0.
