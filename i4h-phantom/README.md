@@ -17,7 +17,7 @@ The only edit to NVIDIA code is a 10-file patch to raysim, applied when the cont
 | [`INSTALL_DOCKER.md`](INSTALL_DOCKER.md) | a machine with Docker and the NVIDIA Container Toolkit |
 | [`INSTALL_APPTAINER.md`](INSTALL_APPTAINER.md) | a machine without Docker, such as an HPC cluster with Apptainer |
 
-Both end with the example video. Both list the licences involved: none needs a key, an application or a firewall change.
+Both end with the example video. Both list the licences involved: none needs a key or an application.
 
 **Contents:** [installing](#installing) · [every result](#1-reproducing-every-figure-and-table) ·
 [not included](#2-what-is-not-included) · [files](#3-files)

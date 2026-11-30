@@ -36,10 +36,7 @@ Licences below are as each package declares them (checked 2026-11-30).
 | cupy, trimesh | MIT | nothing |
 | usd-core | Tomorrow Open Source Technology License 1.0 | nothing |
 | gmsh | GPL-2.0-or-later | nothing to use it; GPL terms apply if you redistribute it |
-
-**RTI Connext DDS is not needed.** NVIDIA's robotic-ultrasound workflow (`i4h-workflows`) uses it for messaging.
-NVIDIA's README therefore asks for an RTI licence file and open UDP ports 7400–7401 to multicast `239.255.0.1`.
-This code never uses DDS: no file imports `rti`. Skip the RTI registration and leave your firewall unchanged.
+| RTI Connext DDS | RTI's own; NVIDIA's `i4h-workflows` asks you to register for one | nothing: this code never uses DDS (no file imports `rti`) |
 
 **Network.** Downloads happen while installing only: PyPI, `pypi.nvidia.com`, GitHub, Docker Hub, `developer.download.nvidia.com`.
 At run time the press talks to the ultrasound worker on TCP port 5557, bound to `127.0.0.1`. Both run on one machine.

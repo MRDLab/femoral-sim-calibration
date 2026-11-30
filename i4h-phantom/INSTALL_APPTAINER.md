@@ -45,10 +45,7 @@ Licences below are as each package declares them (checked 2026-11-30).
 | cupy, trimesh | MIT | nothing |
 | usd-core | Tomorrow Open Source Technology License 1.0 | nothing |
 | gmsh | GPL-2.0-or-later | nothing to use it; GPL terms apply if you redistribute it |
-
-**RTI Connext DDS is not needed.** NVIDIA's robotic-ultrasound workflow (`i4h-workflows`) uses it for messaging.
-NVIDIA's README therefore asks for an RTI licence file and open UDP ports 7400–7401 to multicast `239.255.0.1`.
-This code never uses DDS: no file imports `rti`. Skip the RTI registration and leave your firewall unchanged.
+| RTI Connext DDS | RTI's own; NVIDIA's `i4h-workflows` asks you to register for one | nothing: this code never uses DDS (no file imports `rti`) |
 
 **Network.** Downloads happen while installing only: PyPI, `pypi.nvidia.com`, GitHub, Docker Hub, `developer.download.nvidia.com`.
 At run time the press talks to the ultrasound worker on TCP port 5557, bound to `127.0.0.1`. Both run on one machine.
@@ -136,7 +133,7 @@ Every run script starts and stops the worker through `env.sh`, which picks the r
 | `Use cmake.version instead of cmake.minimum-version with scikit-build-core >= 0.8` | building NVIDIA's full robotic-ultrasound image: pip fetches scikit-build-core ≥ 1.0.0 (2026-07-06), which rejects raysim | use `docker/raysim_standalone.def`; it pins 0.12.2 |
 | `Unknown CMake command "add_holohub_application"` | also NVIDIA's full image: its Holoscan sensor apps, which this project does not use | as above |
 | `isaacsim-core 5.1.0.0 requires torch==2.7.0 ...` and similar | pip's warning while building NVIDIA's full image; not itself fatal | as above |
-| NVIDIA's guide asks for an RTI licence and firewall ports 7400–7401 | that is RTI Connext DDS, used by NVIDIA's workflow only | skip it; this code never uses DDS |
+| NVIDIA's guide asks for an RTI licence | RTI Connext DDS, used by NVIDIA's workflow only | skip it; this code never uses DDS |
 | `Do you accept the EULA? ... EOF when reading a line` | Isaac Sim's licence prompt in a non-interactive run | accept the EULA first (step 4) |
 | `raysim image ... not found (apptainer)` | `RAYSIM_SIF` is wrong, or `apptainer` is not on `PATH` | check both; set `APPTAINER_BIN` if the command is `singularity` |
 | `worker not READY after 900 s` | read `out/live_bmode/worker.log`; usually no GPU inside the container | check `apptainer exec --nv <sif> nvidia-smi` |
