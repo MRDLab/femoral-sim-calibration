@@ -35,20 +35,14 @@ Every clip is in [`clips/`](clips/). Each subfolder's README says what is on scr
 
 The code runs beside NVIDIA's [Isaac Sim](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/install_python.html),
 [Isaac Lab](https://github.com/isaac-sim/IsaacLab) and the ultrasound ray tracer from
-[Isaac for Healthcare](https://github.com/isaac-for-healthcare/i4h-sensor-simulation). You clone Isaac Lab and this
-repository side by side, then build one patched ultrasound container. Isaac Sim and Isaac Lab need no edits.
+[Isaac for Healthcare](https://github.com/isaac-for-healthcare/i4h-sensor-simulation). Isaac Sim and Isaac Lab need no edits.
+The install guides are the only install instructions; follow one of them from start to finish.
 
-**Install with [`i4h-phantom/INSTALL_DOCKER.md`](i4h-phantom/INSTALL_DOCKER.md)**, or without Docker (HPC clusters) with
-[`i4h-phantom/INSTALL_APPTAINER.md`](i4h-phantom/INSTALL_APPTAINER.md). Each runs from cloning to the example video.
-[`i4h-phantom/README.md`](i4h-phantom/README.md) then reproduces every figure and table. In short:
-
-```bash
-mkdir -p ~/femoral-ws && cd ~/femoral-ws
-git clone https://github.com/MRDLab/femoral-sim-calibration.git
-# ...clone Isaac Lab, build the container and the Python environments (i4h-phantom/INSTALL_DOCKER.md, steps 2-4), then:
-cd femoral-sim-calibration/i4h-phantom
-bash run_scripts/example_video.sh        # one live run of the paper's chosen setting, encoded to mp4
-```
+| step | document |
+|---|---|
+| install, with Docker, up to the example video | [`i4h-phantom/INSTALL_DOCKER.md`](i4h-phantom/INSTALL_DOCKER.md) |
+| install, without Docker (HPC clusters, Apptainer), up to the example video | [`i4h-phantom/INSTALL_APPTAINER.md`](i4h-phantom/INSTALL_APPTAINER.md) |
+| then: every figure and table | [`i4h-phantom/README.md`](i4h-phantom/README.md) |
 
 ## What is not here
 

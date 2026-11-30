@@ -8,7 +8,7 @@ It simulates a probe pressing a femoral leg phantom and renders the ultrasound i
 - **Scene view:** Isaac Sim renders the probe and the cut-open leg.
 
 It builds on NVIDIA's software and sits **beside** it. Nothing is installed inside NVIDIA's repositories.
-The only edit to NVIDIA code is a 10-file patch to raysim, applied when the container is built ([`INSTALL_DOCKER.md`](INSTALL_DOCKER.md), step 3).
+The only edit to NVIDIA code is a 10-file patch to raysim, applied when the container is built (step 3 of either install guide).
 
 ## Installing
 
@@ -17,12 +17,16 @@ The only edit to NVIDIA code is a 10-file patch to raysim, applied when the cont
 | [`INSTALL_DOCKER.md`](INSTALL_DOCKER.md) | a machine with Docker and the NVIDIA Container Toolkit |
 | [`INSTALL_APPTAINER.md`](INSTALL_APPTAINER.md) | a machine without Docker, such as an HPC cluster with Apptainer |
 
-Both end with the example video. Both list the licences involved: none needs a key or an application.
+Follow one guide from start to finish; this README holds no install steps. Both end with the example video.
+Both list the licences involved: none needs a key or an application.
 
 **Contents:** [installing](#installing) · [every result](#1-reproducing-every-figure-and-table) ·
 [not included](#2-what-is-not-included) · [files](#3-files)
 
 ## 1. Reproducing every figure and table
+
+Run everything from `i4h-phantom/`, after either install guide.
+With Apptainer, keep `RAYSIM_RUNTIME=apptainer` exported, as [`INSTALL_APPTAINER.md`](INSTALL_APPTAINER.md) step 5 sets it.
 
 **1a. Meshes.** The run scripts check every mesh by its sha256 and refuse anything else.
 
