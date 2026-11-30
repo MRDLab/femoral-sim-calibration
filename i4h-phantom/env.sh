@@ -1,7 +1,7 @@
 # Paths and interpreters for every script in this directory. Every run script sources this file.
 # Override any variable by exporting it before running a script.
 #
-# Default layout (see README.md, "Workspace layout"):
+# Default layout (see INSTALL_DOCKER.md or INSTALL_APPTAINER.md, "Workspace layout"):
 #   <workspace>/
 #   ├── i4h-workflows/           NVIDIA Isaac for Healthcare workflows (builds the raysim image)
 #   ├── IsaacLab/                NVIDIA Isaac Lab, release/3.0.0-beta2 at ffff603
@@ -19,7 +19,7 @@ export PY_ISAACLAB="${PY_ISAACLAB:-$WORKSPACE/envs/isaaclab/bin/python}"
 export PY_PHYSICS="${PY_PHYSICS:-$WORKSPACE/envs/physics/bin/python}"
 export PY_ANATOMY="${PY_ANATOMY:-$WORKSPACE/envs/anatomy/bin/python}"
 
-# the raysim container (README.md, section 3; INSTALL_APPTAINER.md without docker)
+# the raysim container (INSTALL_DOCKER.md or INSTALL_APPTAINER.md, step 3)
 #   RAYSIM_RUNTIME=docker     the docker image RAYSIM_IMAGE (default)
 #   RAYSIM_RUNTIME=apptainer  the Apptainer image RAYSIM_SIF, run with APPTAINER_BIN
 export RAYSIM_RUNTIME="${RAYSIM_RUNTIME:-docker}"
@@ -61,6 +61,6 @@ raysim_worker_stop() {      # stop the worker if it runs; clear its log so a sta
 export BENCHTOP_DIR="${BENCHTOP_DIR:-}"
 
 for _v in PY_ISAACLAB PY_PHYSICS PY_ANATOMY; do
-  [ -x "${!_v}" ] || echo "!!! env.sh: $_v=${!_v} is not an executable interpreter (set it, or follow README.md, section 4)" >&2
+  [ -x "${!_v}" ] || echo "!!! env.sh: $_v=${!_v} is not an executable interpreter (set it, or follow INSTALL_DOCKER.md or INSTALL_APPTAINER.md, step 4)" >&2
 done
 unset _v

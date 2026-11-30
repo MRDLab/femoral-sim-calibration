@@ -18,7 +18,7 @@ v3_section, bmode_view -- deliberately stay at the repository root. Moving any o
 those six into a subdirectory breaks the importers below. Do not.
 
 🚨 `isaaclab/` DOES NOT IMPORT THIS MODULE, AND THAT IS DELIBERATE -- DO NOT
-"FIX" IT. Those scripts run in a different interpreter: envs/isaaclab (README.md),
+"FIX" IT. Those scripts run in a different interpreter: envs/isaaclab (INSTALL_DOCKER.md),
 carrying newton 1.2.1 / warp 1.13.0, against the 1.4.0 / 1.15.0 that the standalone
 rig in continuum_mechanics/ runs on. Importing repo_paths would put all ten code
 directories on the path, so `import femoral_fem` would succeed inside the Isaac Lab

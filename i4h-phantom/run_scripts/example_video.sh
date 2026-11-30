@@ -19,7 +19,7 @@ REST=$I4H_PHANTOM/out/live_render_rest_v5/travel_0.0mm
 say(){ echo "[$(date +%F' '%H:%M:%S)] $*"; }
 
 [ "$(sha256sum $M.npz | cut -c1-12)" = d14afb0ae307 ] || { say "!!! $M.npz is not the paper's V5 leg mesh (d14afb0ae307)"; exit 1; }
-raysim_image_check || { say "!!! raysim image $(raysim_image_name) not found ($RAYSIM_RUNTIME): README.md, section 3, or INSTALL_APPTAINER.md"; exit 1; }
+raysim_image_check || { say "!!! raysim image $(raysim_image_name) not found ($RAYSIM_RUNTIME): INSTALL_DOCKER.md or INSTALL_APPTAINER.md, step 3"; exit 1; }
 command -v ffmpeg > /dev/null || { say "!!! ffmpeg not found (sudo apt install ffmpeg)"; exit 1; }
 
 say "1/4 B-mode rest render set"

@@ -1,12 +1,13 @@
 # Installing without Docker: Apptainer
 
 This guide installs the simulation on a machine without Docker, such as an HPC cluster with Apptainer.
-It replaces [`README.md`](README.md) steps 2–5. Sections 6–8 of that README then apply unchanged.
+It is the Apptainer counterpart of [`INSTALL_DOCKER.md`](INSTALL_DOCKER.md), step for step.
+After step 5, [`README.md`](README.md) reproduces every figure and table.
 
 Only the ultrasound ray tracer (raysim) runs in a container. Isaac Sim, Isaac Lab and the mesh tools are Python
-environments on the host, installed exactly as in the main README.
+environments on the host, installed exactly as in the Docker guide.
 
-**Contents:** [requirements](#requirements) · [layout](#1-workspace-layout) · [clone](#2-clone) ·
+**Contents:** [requirements](#requirements) · [licences](#licences-and-network-access) · [layout](#1-workspace-layout) · [clone](#2-clone) ·
 [raysim image](#3-the-raysim-image) · [Python environments](#4-python-environments) ·
 [example video](#5-quick-start-the-example-video) · [everything else](#6-every-figure-and-table) ·
 [troubleshooting](#7-troubleshooting)
@@ -21,8 +22,6 @@ environments on the host, installed exactly as in the main README.
 | network | while installing only: PyPI, `pypi.nvidia.com`, GitHub, `developer.download.nvidia.com`, Docker Hub |
 | software | git, `ffmpeg`, [`uv`](https://docs.astral.sh/uv/) |
 
-Licences: none needs a key or an application; see [`README.md`, Licences](README.md#licences-and-network-access).
-
 **Tested 2026-11-30** on Ubuntu 24.04, RTX 5090, Apptainer 1.5.5, unprivileged with `--fakeroot`.
 A cold install passed steps 2–4. The worker in step 5 started, served the paper's scene and stopped cleanly.
 ⚠️ The press itself (Isaac Sim) was not launched in that test, so step 5 is untested end to end under Apptainer.
@@ -30,9 +29,34 @@ A cold install passed steps 2–4. The worker in step 5 started, served the pape
 ⚠️ **The press and the ultrasound worker must run on the same node.** They talk over one local TCP port (5557).
 Nothing else uses the network at run time.
 
+## Licences and network access
+
+**No licence key, registration or licence server is needed.** Only Isaac Sim asks you to accept a licence.
+Licences below are as each package declares them (checked 2026-11-30).
+
+| software | licence | what you do |
+|---|---|---|
+| Isaac Sim 6.0.1 (`isaacsim`, from `pypi.nvidia.com`) | NVIDIA proprietary: the [NVIDIA Omniverse License Agreement](https://docs.omniverse.nvidia.com/platform/latest/common/NVIDIA_Omniverse_License_Agreement.html) | accept it on first launch (step 4). Our install needed no key or account |
+| CUDA base image `nvidia/cuda:12.8.1-devel-ubuntu24.04` | NVIDIA Deep Learning Container License, printed when the image starts | read it; nothing to apply for |
+| Isaac Lab | BSD-3-Clause | nothing |
+| raysim (`i4h-sensor-simulation`) and our patch | Apache-2.0 | nothing |
+| Newton, Warp, MuJoCo | Apache-2.0 | nothing |
+| torch, numpy, scipy, shapely, scikit-image | BSD | nothing |
+| cupy, trimesh | MIT | nothing |
+| usd-core | Tomorrow Open Source Technology License 1.0 | nothing |
+| gmsh | GPL-2.0-or-later | nothing to use it; GPL terms apply if you redistribute it |
+
+**RTI Connext DDS is not needed.** NVIDIA's robotic-ultrasound workflow (`i4h-workflows`) uses it for messaging.
+NVIDIA's README therefore asks for an RTI licence file and open UDP ports 7400–7401 to multicast `239.255.0.1`.
+This code never uses DDS: no file imports `rti`. Skip the RTI registration and leave your firewall unchanged.
+
+**Network.** Downloads happen while installing only: PyPI, `pypi.nvidia.com`, GitHub, Docker Hub, `developer.download.nvidia.com`.
+At run time the press talks to the ultrasound worker on TCP port 5557, bound to `127.0.0.1`. Both run on one machine.
+⚠️ We have not audited what Isaac Sim itself contacts at startup.
+
 ## 1. Workspace layout
 
-As in the main README, plus the Apptainer image under `envs/`. `NVIDIA i4h-workflows` is **not** needed.
+As in the Docker guide, plus the Apptainer image under `envs/`. `NVIDIA i4h-workflows` is **not** needed.
 
 ```
 <workspace>/
@@ -77,13 +101,13 @@ Drop `--fakeroot` when building as root. Without either, build the `.sif` on ano
 
 ## 4. Python environments
 
-Identical to [`README.md`, step 4](README.md#4-python-environments-isaac-sim-isaac-lab). No container is involved.
+Identical to [`INSTALL_DOCKER.md`, step 4](INSTALL_DOCKER.md#4-python-environments-isaac-sim-isaac-lab). No container is involved.
 On our machine Isaac Sim and Isaac Lab took 17 minutes; the other two environments 15 s.
 Isaac Sim asks you to accept its EULA on first launch; the run scripts cannot answer it. Accept it before step 5.
 
 ## 5. Quick start: the example video
 
-Tell the scripts to use Apptainer. Everything else is as in the main README, step 5.
+Tell the scripts to use Apptainer. Everything else is as in [`INSTALL_DOCKER.md`, step 5](INSTALL_DOCKER.md#5-quick-start-the-example-video).
 
 ```bash
 cd ~/femoral-ws/femoral-sim-calibration/i4h-phantom
@@ -92,11 +116,11 @@ bash run_scripts/example_video.sh
 ```
 
 A correct run prints `READY ... scene sha f4dcd823e93b`, then the press, then the video path.
-Check it against the table in the main README, step 5.
+Check it against the table in the Docker guide, step 5.
 
 ## 6. Every figure and table
 
-Keep `RAYSIM_RUNTIME=apptainer` exported and follow the main README, section 6.
+Keep `RAYSIM_RUNTIME=apptainer` exported and follow [`README.md`, section 1](README.md#1-reproducing-every-figure-and-table).
 Every run script starts and stops the worker through `env.sh`, which picks the runtime.
 
 | variable in `env.sh` | default | meaning |

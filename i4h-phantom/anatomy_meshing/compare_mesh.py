@@ -3,7 +3,7 @@
     $PY_ANATOMY anatomy_meshing/compare_mesh.py REBUILT.npz REFERENCE.npz
 
 Why not the file digest: numpy writes the build time into every .npz, so a rebuild never has the same sha256 as the
-file it reproduces. The run scripts check file digests, so they need the distributed meshes (README.md, section 6a).
+file it reproduces. The run scripts check file digests, so they need the distributed meshes (README.md, section 1a).
 This script is how to confirm a rebuild is the same mesh.
 
 Exit 0 when every array the press reads is identical. `body_of` (a 2-D grid of body labels kept for the record, read by

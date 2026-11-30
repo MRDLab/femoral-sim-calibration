@@ -38,14 +38,14 @@ The code runs beside NVIDIA's [Isaac Sim](https://docs.isaacsim.omniverse.nvidia
 [Isaac for Healthcare](https://github.com/isaac-for-healthcare/i4h-sensor-simulation). You clone Isaac Lab and this
 repository side by side, then build one patched ultrasound container. Isaac Sim and Isaac Lab need no edits.
 
-**[`i4h-phantom/README.md`](i4h-phantom/README.md) has every step**, from cloning to the example video, then every
-figure and table. **Without Docker** (HPC clusters): [`i4h-phantom/INSTALL_APPTAINER.md`](i4h-phantom/INSTALL_APPTAINER.md).
-In short:
+**Install with [`i4h-phantom/INSTALL_DOCKER.md`](i4h-phantom/INSTALL_DOCKER.md)**, or without Docker (HPC clusters) with
+[`i4h-phantom/INSTALL_APPTAINER.md`](i4h-phantom/INSTALL_APPTAINER.md). Each runs from cloning to the example video.
+[`i4h-phantom/README.md`](i4h-phantom/README.md) then reproduces every figure and table. In short:
 
 ```bash
 mkdir -p ~/femoral-ws && cd ~/femoral-ws
 git clone https://github.com/MRDLab/femoral-sim-calibration.git
-# ...clone Isaac Lab, build the container and the Python environments (i4h-phantom/README.md steps 2-4), then:
+# ...clone Isaac Lab, build the container and the Python environments (i4h-phantom/INSTALL_DOCKER.md, steps 2-4), then:
 cd femoral-sim-calibration/i4h-phantom
 bash run_scripts/example_video.sh        # one live run of the paper's chosen setting, encoded to mp4
 ```

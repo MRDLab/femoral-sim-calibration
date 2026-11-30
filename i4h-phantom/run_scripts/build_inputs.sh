@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the derived inputs the paper's runs read, from the distributed V5 anatomy and V5 leg mesh.
 #
-#   bash run_scripts/build_inputs.sh render_rest     # what the example video needs (README.md, quick start)
+#   bash run_scripts/build_inputs.sh render_rest     # what the example video needs (INSTALL_DOCKER.md, step 5)
 #   bash run_scripts/build_inputs.sh all            # every derived input
 #
 # Targets, in dependency order:
@@ -13,7 +13,7 @@
 #   leg           rebuild the V5 leg mesh and compare it with the distributed one     physics venv
 #
 # ⚠️ A rebuilt mesh never has the sha256 of the paper's file: numpy writes the build time into every .npz. The run
-# scripts check file digests, so for the timed runs use the distributed meshes (README.md, section 6a). Each mesh target
+# scripts check file digests, so for the timed runs use the distributed meshes (README.md, section 1a). Each mesh target
 # here compares its result with the distributed mesh array by array when that mesh is present
 # (anatomy_meshing/compare_mesh.py), and fails if any array the press reads differs.
 set -euo pipefail
